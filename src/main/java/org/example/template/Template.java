@@ -38,7 +38,8 @@ public abstract class Template<T> implements Runnable {
         try {
             if (testInput == null)
                 testInput = Utils.readFile(year, day, "test.txt");
-            f.accept(parseInput(testInput));
+            if (testInput.length > 0)
+                f.accept(parseInput(testInput));
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -47,9 +48,10 @@ public abstract class Template<T> implements Runnable {
         System.out.println(" ---------------- execute day " + "day :" + day + " " + name + " part " + part + " with real data -------");
         try {
             if (input == null)
-                testInput = Utils.readFile(year, day, "real.txt");
+                input = Utils.readFile(year, day, "real.txt");
             long time = System.nanoTime();
-            f.accept(parseInput(input));
+            if (input.length > 0)
+                f.accept(parseInput(input));
             long after = System.nanoTime();
             long delta = (after - time);
             System.out.println("delta time " + delta / 1_000_000 + "ms");

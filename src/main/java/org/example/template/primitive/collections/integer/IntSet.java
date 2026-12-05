@@ -168,7 +168,6 @@ public class IntSet implements IntCollection, PCollection {
         int f = 1;
         int index;
         int removed = -1;
-        ;
         do {
             index = ((hashed + f++ * stride) & (array.length - 1));
             int curr = array[index];
