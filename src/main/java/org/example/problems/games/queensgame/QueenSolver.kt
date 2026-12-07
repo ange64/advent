@@ -80,7 +80,7 @@ class QueenSolver(
         val topRight = cell - dy + 1
         val botRight = cell + dy + 1
         val botLeft = cell + dy - 1
-        for (i in 0..<queens.size()) {
+        for (i in 0 until queens.size()) {
             if (queens[i] == topLeft || queens[i] == topRight || queens[i] == botRight || queens[i] == botLeft) return true
         }
         return false
