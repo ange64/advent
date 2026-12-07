@@ -1,5 +1,7 @@
 package org.example.template;
 
+import org.example.template.primitive.functional.Pmapper;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -51,6 +53,21 @@ public class Utils {
             System.out.println(sb);
         }
     }
+
+    public static void print2dArray(int[][] array, String separator, int minSize, Pmapper.IntTo<String> map) {
+        System.out.println(LINE_SEP);
+        for (var row : array) {
+            StringBuilder sb = new StringBuilder();
+            for (int b : row) {
+                sb.append(String.format("%-" + minSize + "s", map.map(b)));
+                sb.append(separator);
+            }
+            if (separator.length() <= sb.length())
+                sb.deleteCharAt(sb.length() - separator.length());
+            System.out.println(sb);
+        }
+    }
+
 
     public static void print2dArray(long[][] array, String separator, int minSize) {
         System.out.println(LINE_SEP);

@@ -47,7 +47,7 @@ public abstract class Template<T> implements Runnable {
         System.out.println(" ---------------- execute day " + "day :" + day + " " + name + " part " + part + " with real data -------");
         try {
             if (input == null)
-                testInput = Utils.readFile(year, day, "real.txt");
+                input = Utils.readFile(year, day, "real.txt");
             long time = System.nanoTime();
             f.accept(parseInput(input));
             long after = System.nanoTime();
