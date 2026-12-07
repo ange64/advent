@@ -11,11 +11,7 @@ class Pb05 : Template<Array<String>>(2026, 5, "uwwu") {
     override fun exec_part_1(data: Array<String>) {
         maxPress = 3
         ops = data
-        dp.clear()
-        //dp.fill(0)
         explore(0, 0)
-        //println(dp.indices.filter { dp[it] > 0 }.sum())
-        //printlnq(dp.contentToString())
     }
 
 
@@ -53,10 +49,13 @@ class Pb05 : Template<Array<String>>(2026, 5, "uwwu") {
     override fun exec_part_2(data: Array<String>) {
         maxPress = 1_000_000_000
         ops = data
-        dp.clear()
         explore(0,0)
         println(dp)
-        println(dp.keys.sum())
+        //println(dp.keys.sum())
+    }
+
+    override fun init() {
+        dp.clear()
     }
 
     override fun parseInput(lines: Array<out String>?): Array<String> {
