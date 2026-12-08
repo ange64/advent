@@ -3,6 +3,7 @@ package org.example.template
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.File
+import java.math.BigInteger
 import javax.imageio.ImageIO
 import javax.swing.ImageIcon
 import javax.swing.JFrame
@@ -37,5 +38,45 @@ fun plot(
         add(JScrollPane(JLabel(ImageIcon(img))))   // scrollable if bigger than screen
         defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
         pack(); setLocationRelativeTo(null); isVisible = true
+    }
+}
+
+fun solveExact(a: Array<IntArray>, b: IntArray): LongArray {
+    val n = b.size
+    require(a.size == n && a.all { it.size == n }) { "matrix must be ${n}x$n to match the vector" }
+
+    // Augmented matrix [a | b] in BigInteger, so nothing can overflow
+    val m = Array(n) { r -> Array(n + 1) { c -> BigInteger.valueOf((if (c < n) a[r][c] else b[r]).toLong()) } }
+
+    for (col in 0..<n) {
+        // Pick any row with a nonzero entry in this column as pivot (exact arithmetic: no need for the largest)
+        val p = (col..<n).firstOrNull { m[it][col].signum() != 0 }
+            ?: continue // empty column, ignore
+        m[col] = m[p].also { m[p] = m[col] }
+
+        val pivotRow = m[col]
+        val pivot = pivotRow[col]
+        for (r in 0..<n) {
+            if (r == col) continue
+            val f = m[r][col]
+            if (f.signum() == 0) continue
+            // row_r = row_r * pivot - pivotRow * f  → entry in this column becomes 0, everything stays integer
+            val row = m[r]
+            for (c in 0..n) row[c] = row[c] * pivot - pivotRow[c] * f
+            // Divide the row by the gcd of its entries to keep the numbers small
+            val g = row.fold(BigInteger.ZERO) { acc, x -> acc.gcd(x) }
+            if (g > BigInteger.ONE) for (c in 0..n) row[c] = row[c] / g
+        }
+    }
+
+    // Now the matrix is diagonal: m[i][i] * x_i = m[i][n]
+    return LongArray(n) { i ->
+        if (m[i][i] == BigInteger.ZERO) {
+            0L
+        } else {
+            val (q, rem) = m[i][n].divideAndRemainder(m[i][i])
+            //if (rem.signum() != 0) throw ArithmeticException("x$i = ${m[i][n]}/${m[i][i]} is not an integer")
+            q.longValueExact()
+        }
     }
 }

@@ -6,9 +6,9 @@ public abstract class Template2<T, R> implements  Runnable{
     private String[] testInput;
     private String[] input;
 
-    private String day;
-    private String year;
-    private String name;
+    private final String day;
+    private final String year;
+    private final String name;
 
     public Template2(int year, int day, String name) {
         this.day = String.valueOf(day);
