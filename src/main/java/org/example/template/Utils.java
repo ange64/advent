@@ -18,7 +18,6 @@ public class Utils {
     public static final MessageDigest MD5;
     public static final String RESET = "\u001B[0m";
 
-
     static {
         try {
             MD5 = MessageDigest.getInstance("MD5");

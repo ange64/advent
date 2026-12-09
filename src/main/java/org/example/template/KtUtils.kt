@@ -1,5 +1,7 @@
 package org.example.template
 
+import org.chocosolver.solver.Model
+import org.chocosolver.solver.variables.IntVar
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.File
@@ -9,6 +11,7 @@ import javax.swing.ImageIcon
 import javax.swing.JFrame
 import javax.swing.JLabel
 import javax.swing.JScrollPane
+
 
 data class Point(val x: Int, val y: Int)
 
@@ -41,42 +44,120 @@ fun plot(
     }
 }
 
-fun solveExact(a: Array<IntArray>, b: IntArray): LongArray {
-    val n = b.size
-    require(a.size == n && a.all { it.size == n }) { "matrix must be ${n}x$n to match the vector" }
+// Gradle (Kotlin DSL):
+//   implementation("org.choco-solver:choco-solver:<latest 4.10.x>")
 
-    // Augmented matrix [a | b] in BigInteger, so nothing can overflow
-    val m = Array(n) { r -> Array(n + 1) { c -> BigInteger.valueOf((if (c < n) a[r][c] else b[r]).toLong()) } }
+fun solveWithChoco(
+    a: Array<IntArray>,
+    b: IntArray,
+    lb: Int = -20_000,
+    ub: Int = 20_000,
+    timeLimit: String = "300s",
+    checkUnique: Boolean = false,
+): IntArray? {
+    require(a.size == b.size) { "${a.size} rows but ${b.size} right-hand values" }
+    val n = a.firstOrNull()?.size ?: return IntArray(0)
+    require(a.all { it.size == n }) { "all rows must have $n columns" }
+
+    val model = Model("linear system")
+    // true = bounded domain: stores only [min, max], which is what you want for large ranges
+    val x: Array<IntVar> = Array(n) { model.intVar("x$it", lb, ub, true) }
+
+    for (r in a.indices) {
+        // Only pass the nonzero coefficients: rows are sparse
+        val cols = a[r].indices.filter { a[r][it] != 0 }
+        if (cols.isEmpty()) {
+            if (b[r] != 0) return null      // row says 0 = b[r] with b[r] != 0: contradiction
+            continue
+        }
+        val vars = Array(cols.size) { x[cols[it]] }
+        val coeffs = IntArray(cols.size) { a[r][cols[it]] }
+        model.scalar(vars, coeffs, "=", b[r]).post()
+    }
+
+    val solver = model.solver
+    solver.limitTime(timeLimit)
+
+    if (!solver.solve()) {
+        check(!solver.isStopCriterionMet) { "time limit reached without an answer" }
+        return null
+    }
+    val solution = IntArray(n) { x[it].value }
+
+    if (checkUnique && solver.solve()) {
+        val other = IntArray(n) { x[it].value }
+        throw IllegalStateException("system has several solutions, e.g. ${solution.toList()} and ${other.toList()}")
+    }
+    return solution
+}
+
+
+fun analyze(a: Array<IntArray>, b: IntArray): Analysis {
+    val rows = a.size
+    require(rows == b.size) { "$rows rows but ${b.size} right-hand values" }
+    val n = a.firstOrNull()?.size ?: 0
+    require(a.all { it.size == n }) { "all rows must have $n columns" }
+
+    val m = Array(rows) { r -> Array(n + 1) { c -> BigInteger.valueOf((if (c < n) a[r][c] else b[r]).toLong()) } }
+    val pivotCols = mutableListOf<Int>()     // pivotCols[i] = column of the pivot in row i
+    var pr = 0                               // next pivot row
 
     for (col in 0..<n) {
-        // Pick any row with a nonzero entry in this column as pivot (exact arithmetic: no need for the largest)
-        val p = (col..<n).firstOrNull { m[it][col].signum() != 0 }
-            ?: continue // empty column, ignore
-        m[col] = m[p].also { m[p] = m[col] }
-
-        val pivotRow = m[col]
+        if (pr == rows) break
+        val p = (pr..<rows).firstOrNull { m[it][col].signum() != 0 } ?: continue   // no pivot: col is free
+        m[pr] = m[p].also { m[p] = m[pr] }
+        val pivotRow = m[pr]
         val pivot = pivotRow[col]
-        for (r in 0..<n) {
-            if (r == col) continue
-            val f = m[r][col]
-            if (f.signum() == 0) continue
-            // row_r = row_r * pivot - pivotRow * f  → entry in this column becomes 0, everything stays integer
+        for (r in 0..<rows) {
+            if (r == pr) continue
             val row = m[r]
-            for (c in 0..n) row[c] = row[c] * pivot - pivotRow[c] * f
-            // Divide the row by the gcd of its entries to keep the numbers small
+            val f = row[col]
+            if (f.signum() == 0) continue
+            for (c in 0..n) if (pivotRow[c].signum() != 0 || row[c].signum() != 0) row[c] = row[c] * pivot - pivotRow[c] * f
             val g = row.fold(BigInteger.ZERO) { acc, x -> acc.gcd(x) }
             if (g > BigInteger.ONE) for (c in 0..n) row[c] = row[c] / g
         }
+        pivotCols += col
+        pr++
     }
 
-    // Now the matrix is diagonal: m[i][i] * x_i = m[i][n]
-    return LongArray(n) { i ->
-        if (m[i][i] == BigInteger.ZERO) {
-            0L
+    // Leftover rows have all-zero coefficients: they must read 0 = 0, otherwise the equations contradict each other
+    for (r in pr..<rows) if (m[r][n].signum() != 0)
+        throw ArithmeticException("inconsistent system: equations combine into 0 = ${m[r][n]}")
+
+    val pivotSet = pivotCols.toSet()
+    val free = (0..<n).filter { it !in pivotSet }
+    val determined = mutableMapOf<Int, BigInteger>()
+    val dependent = mutableMapOf<Int, Dependency>()
+
+    pivotCols.forEachIndexed { i, col ->
+        val row = m[i]
+        var pivot = row[col]; var constant = row[n]
+        var coefs = free.filter { row[it].signum() != 0 }.associateWith { row[it] }
+        if (pivot.signum() < 0) { pivot = pivot.negate(); constant = constant.negate(); coefs = coefs.mapValues { it.value.negate() } }
+        if (coefs.isEmpty()) {
+            val (q, rem) = constant.divideAndRemainder(pivot)
+           // if (rem.signum() != 0) throw ArithmeticException("x$col = $constant/$pivot is not an integer")
+            determined[col] = q
         } else {
-            val (q, rem) = m[i][n].divideAndRemainder(m[i][i])
-            //if (rem.signum() != 0) throw ArithmeticException("x$i = ${m[i][n]}/${m[i][i]} is not an integer")
-            q.longValueExact()
+            dependent[col] = Dependency(pivot, constant, coefs)
         }
+    }
+    return Analysis(determined, free, dependent)
+}
+
+
+class Analysis(
+    val determined: Map<Int, BigInteger>,
+    val free: List<Int>,
+    val dependent: Map<Int, Dependency>,
+)
+class Dependency(val pivot: BigInteger, val constant: BigInteger, val freeCoefs: Map<Int, BigInteger>) {
+    override fun toString(): String {
+        val terms = freeCoefs.entries.joinToString("") { (f, c) ->
+            val k = c.negate()   // x = (constant - c*x_f) / pivot
+            if (k.signum() >= 0) " + $k*x$f" else " - ${k.negate()}*x$f"
+        }
+        return if (pivot == BigInteger.ONE) "$constant$terms" else "($constant$terms) / $pivot"
     }
 }

@@ -1,12 +1,12 @@
 package org.example.problems.year2026
 
-import org.example.template.Point
-import org.example.template.Template2
-import org.example.template.solveExact
+import org.example.template.*
 import java.util.*
 
 class Pb07 : Template2<MutableMap<String, List<Op>>, Point>(2026, 7, "lava") {
 
+
+    lateinit var preCompute: MutableMap<String, Point>
     override fun exec_part_1(data: MutableMap<String, List<Op>>): Point {
         val reverse = data.flatMap { (k, v) -> v.flatMap { listOf(it to k) } }.groupBy({ it.first }, { it.second })
         val values = mutableMapOf<String, Point>()
@@ -48,64 +48,69 @@ class Pb07 : Template2<MutableMap<String, List<Op>>, Point>(2026, 7, "lava") {
                 }
             }
         }
+        preCompute = values
         return values["SHOVEL"] ?: Point(-1, -1)
     }
 
-    lateinit var lines: Array<String>
+    lateinit var equations: List<Eq>
     override fun exec_part_2(data: MutableMap<String, List<Op>>): Point {
-        val names = data.flatMap { (k, v) -> listOf(k) + v.flatMap { it.toRegs() } }.distinct()
+        val names = equations.flatMap { it.operands() }.distinct()
         val nameIdx = buildMap {
             var i = 0
             names.forEach { put(it, i++) }
         }
         val size = names.size
-        val ops = data.flatMap { (k, v) -> v.flatMap { listOf(k to it) } }
-        val opIdx = buildMap {
+        val eqIdx = buildMap {
             var i = 0
-            ops.forEach { put(it.second, i++) }
+            equations.forEach { put(it, i++) }
         }
         val vecX = IntArray(size)
         val vecY = IntArray(size)
         val mat = Array(size) { IntArray(size) }
-        for (pair in ops) {
-            val (target, op) = pair
-            val tIdx = nameIdx[target]!!
-            val opIdx = opIdx[op]!!
-            when (op) {
-                is Abs -> { // A == Constant
-                    vecX[opIdx] = op.x
-                    vecY[opIdx] = op.y
-                    mat[opIdx][tIdx] = 1
+        for (eq in equations) {
+            val eqi = eqIdx[eq]!!
+            when (eq) {
+                is One -> {
+                    mat[eqi][nameIdx[eq.a]!!] = 1
+                    vecX[eqi] = eq.x
+                    vecY[eqi] = eq.y
                 }
 
-                is Bet -> { // A = (B + C) / 2 ->   2A = B + C -> 2A - B - C == 0
-                    val fIdx = nameIdx[op.first]!!
-                    val sIdx = nameIdx[op.second]!!
-                    mat[opIdx][tIdx] = 2
-                    mat[opIdx][fIdx] = -1
-                    mat[opIdx][sIdx] = -1
+                is Two -> {
+                    mat[eqi][nameIdx[eq.a]!!] = 1
+                    mat[eqi][nameIdx[eq.b]!!] = -1
+                    vecX[eqi] = eq.x
+                    vecY[eqi] = eq.y
                 }
 
-                is Rel -> { // A - B == Constant
-                    mat[opIdx][tIdx] = 1
-                    mat[opIdx][nameIdx[op.from]!!] = -1
-                    vecX[opIdx] = op.x
-                    vecY[opIdx] = op.y
+                is Three -> {
+                    mat[eqi][nameIdx[eq.a]!!] = 2
+                    mat[eqi][nameIdx[eq.b]!!] = -1
+                    mat[eqi][nameIdx[eq.c]!!] = -1
                 }
             }
         }
 
-        val xs = solveExact(mat, vecX)
-        val ys = solveExact(mat, vecY)
+        val tx = analyze(mat, vecX)
+        val ty = analyze(mat, vecY)
 
-        nameIdx.forEach { (t, u) -> println("$t : (${xs[u].toInt()} ,${ys[u].toInt()}) ") }
-        println(Point(xs[nameIdx["RQV"] ?: 0].toInt(), ys[nameIdx["RQV"] ?: 0].toInt()))
-        println(Point(xs[nameIdx["WS"] ?: 0].toInt(), ys[nameIdx["WS"] ?: 0].toInt()))
-        return Point(xs[nameIdx["X"] ?: 0].toInt(), ys[nameIdx["X"] ?: 0].toInt())
+        val xsc = tx.determined
+        val ysc = ty.determined
+        for ((i, k) in xsc) {
+            println("${names[i]} (${k.toInt()}, ${ysc[i]!!.toInt()})")
+        }
+
+        for (i in tx.free) {
+            //println("${names[i]})")
+        }
+
+        for (i in tx.dependent) {
+            println("${names[i.key]})")
+        }
+        return Point(-1, -1)
     }
 
     override fun parseInput(lines: Array<String>): MutableMap<String, List<Op>> {
-        this.lines = lines
         val temp = lines.map { it.split(' ', ',') }.map {
             when (it[it.lastIndex - 1]) {
                 "from" -> listOf(
@@ -117,6 +122,13 @@ class Pb07 : Template2<MutableMap<String, List<Op>>, Point>(2026, 7, "lava") {
                 )
 
                 else -> listOf(it[0] to Abs(it[3].toInt(), it[4].toInt()))
+            }
+        }
+        equations = lines.map { it.split(' ', ',') }.map {
+            when (it[it.lastIndex - 1]) {
+                "and" -> Three(it[0], it[3], it[5])
+                "from" -> Two(it[0], it[5], it[2].toInt(), it[3].toInt())
+                else -> One(it[0], it[3].toInt(), it[4].toInt())
             }
         }
         return temp.flatten().groupBy({ it.first }, { it.second }).toMutableMap()
@@ -141,4 +153,21 @@ data class Abs(val x: Int, val y: Int) : Op {
 data class Bet(val first: String, val second: String) : Op {
     override fun toRegs(): List<String> = listOf(first, second)
     override fun toPairs(t: String) = listOf(t to t, first to t, t to first, second to t, t to second)
+}
+
+
+sealed interface Eq {
+    fun operands(): List<String>
+}
+
+data class Three(val a: String, val b: String, val c: String) : Eq {
+    override fun operands() = listOf(a, b, c)
+}
+
+data class Two(val a: String, val b: String, val x: Int, val y: Int) : Eq {
+    override fun operands() = listOf(a, b)
+}
+
+data class One(val a: String, val x: Int, val y: Int) : Eq {
+    override fun operands() = listOf(a)
 }
