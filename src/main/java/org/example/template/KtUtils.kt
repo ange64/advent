@@ -161,3 +161,7 @@ class Dependency(val pivot: BigInteger, val constant: BigInteger, val freeCoefs:
         return if (pivot == BigInteger.ONE) "$constant$terms" else "($constant$terms) / $pivot"
     }
 }
+
+
+
+fun Boolean.asBit() = if (this) 1 else 0
