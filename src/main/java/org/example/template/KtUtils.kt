@@ -23,8 +23,10 @@ fun plot(
     color: (Point) -> Color = { Color.WHITE },
 ) {
     val s = scale.coerceIn(0.1f, 5f)
-    val minX = points.minOf { it.x }; val maxX = points.maxOf { it.x }
-    val minY = points.minOf { it.y }; val maxY = points.maxOf { it.y }
+    val minX = points.minOf { it.x };
+    val maxX = points.maxOf { it.x }
+    val minY = points.minOf { it.y };
+    val maxY = points.maxOf { it.y }
     val w = ((maxX - minX + 1) * s).toInt()
     val h = ((maxY - minY + 1) * s).toInt()
     println("$w  $h")
@@ -113,7 +115,8 @@ fun analyze(a: Array<IntArray>, b: IntArray): Analysis {
             val row = m[r]
             val f = row[col]
             if (f.signum() == 0) continue
-            for (c in 0..n) if (pivotRow[c].signum() != 0 || row[c].signum() != 0) row[c] = row[c] * pivot - pivotRow[c] * f
+            for (c in 0..n) if (pivotRow[c].signum() != 0 || row[c].signum() != 0) row[c] =
+                row[c] * pivot - pivotRow[c] * f
             val g = row.fold(BigInteger.ZERO) { acc, x -> acc.gcd(x) }
             if (g > BigInteger.ONE) for (c in 0..n) row[c] = row[c] / g
         }
@@ -132,12 +135,15 @@ fun analyze(a: Array<IntArray>, b: IntArray): Analysis {
 
     pivotCols.forEachIndexed { i, col ->
         val row = m[i]
-        var pivot = row[col]; var constant = row[n]
+        var pivot = row[col];
+        var constant = row[n]
         var coefs = free.filter { row[it].signum() != 0 }.associateWith { row[it] }
-        if (pivot.signum() < 0) { pivot = pivot.negate(); constant = constant.negate(); coefs = coefs.mapValues { it.value.negate() } }
+        if (pivot.signum() < 0) {
+            pivot = pivot.negate(); constant = constant.negate(); coefs = coefs.mapValues { it.value.negate() }
+        }
         if (coefs.isEmpty()) {
             val (q, rem) = constant.divideAndRemainder(pivot)
-           // if (rem.signum() != 0) throw ArithmeticException("x$col = $constant/$pivot is not an integer")
+            // if (rem.signum() != 0) throw ArithmeticException("x$col = $constant/$pivot is not an integer")
             determined[col] = q
         } else {
             dependent[col] = Dependency(pivot, constant, coefs)
@@ -152,6 +158,7 @@ class Analysis(
     val free: List<Int>,
     val dependent: Map<Int, Dependency>,
 )
+
 class Dependency(val pivot: BigInteger, val constant: BigInteger, val freeCoefs: Map<Int, BigInteger>) {
     override fun toString(): String {
         val terms = freeCoefs.entries.joinToString("") { (f, c) ->
@@ -162,6 +169,89 @@ class Dependency(val pivot: BigInteger, val constant: BigInteger, val freeCoefs:
     }
 }
 
-
-
 fun Boolean.asBit() = if (this) 1 else 0
+
+infix fun Int.pack8(other: Int) = ((this and 0xFF) shl 8) or (other and 0xFF)
+infix fun Int.pack16(other: Int) = ((this and 0xFFFF) shl 16) or (other and 0xFFFF)
+
+private const val H8 = 0x80808080.toInt()   // top bit of each byte
+private const val L8 = 0x7F7F7F7F           // the other 7 bits of each byte
+private const val H16 = 0x80008000.toInt()   // top bit of each 16-bit half
+private const val L16 = 0x7FFF7FFF
+
+// lane-wise add, each byte wraps around on its own
+infix fun Int.add8bit(other: Int): Int =
+    ((this and L8) + (other and L8)) xor ((this xor other) and H8)
+
+// lane-wise subtract
+infix fun Int.sub8bit(other: Int): Int =
+    ((this or H8) - (other and H8.inv())) xor ((this xor other.inv()) and H8)
+
+
+infix fun Int.add16bit(other: Int): Int =
+    ((this and L8) + (other and L8)) xor ((this xor other) and H8)
+
+infix fun Int.sub16bit(other: Int): Int =
+    ((this or H8) - (other and H8.inv())) xor ((this xor other.inv()) and H8)
+
+
+@JvmInline
+value class Unpack8(private val v: Int) {
+    operator fun component4(): Int = v.toByte().toInt()
+    operator fun component3(): Int = (v shr 8).toByte().toInt()
+    operator fun component2(): Int = (v shr 16).toByte().toInt()
+    operator fun component1(): Int = (v shr 24)
+    override fun toString() = "(${component1()},${component2()},${component3()},${component4()})"
+}
+
+@JvmInline
+value class Unpack8U(private val v: Int) {
+    operator fun component4(): Int = v and 0xFF
+    operator fun component3(): Int = (v shr 8) and 0xFF
+    operator fun component2(): Int = (v shr 16) and 0xFF
+    operator fun component1(): Int = (v shr 24) and 0xFF
+    override fun toString() = "(${component1()},${component2()},${component3()},${component4()})"
+}
+
+
+@JvmInline
+value class Unpack8Low(private val v: Int) {
+    operator fun component2(): Int = v.toByte().toInt()
+    operator fun component1(): Int = (v shr 8).toByte().toInt()
+    override fun toString() = "(${component1()},${component2()}})"
+}
+
+
+@JvmInline
+value class Unpack8LowU(private val v: Int) {
+    operator fun component2(): Int = v and 0xFF
+    operator fun component1(): Int = (v shr 8) and 0xFF
+    override fun toString() = "(${component1()},${component2()}})"
+}
+
+
+@JvmInline
+value class Unpack8HighU(private val v: Int) {
+    operator fun component2(): Int = (v shr 16) and 0xFF
+    operator fun component1(): Int = (v shr 24) and 0xFF
+    override fun toString() = "(${component1()},${component2()}})"
+}
+
+
+@JvmInline
+value class Unpack16(private val v: Int) {
+    operator fun component2(): Int = v.toShort().toInt()
+    operator fun component1(): Int = v shr 16
+    override fun toString() = "(${component1()},${component2()})"
+}
+
+@JvmInline
+value class Unpack16U(private val v: Int) {
+    operator fun component2(): Int = v and 0xFFFF
+    operator fun component1(): Int = (v shr 16) and 0xFFFF
+    override fun toString() = "(${component1()},${component2()})"
+}
+
+
+
+

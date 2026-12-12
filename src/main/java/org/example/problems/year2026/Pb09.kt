@@ -1,36 +1,26 @@
 package org.example.problems.year2026
 
-import it.unimi.dsi.fastutil.ints.Int2CharOpenHashMap
-import org.example.template.Template2
-import org.example.template.asBit
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
+import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue
+import org.example.template.*
+import java.util.*
 
-const val T = 0b1000 //top
-const val L = 0b0100 //left
-const val B = 0b0010 //bottom
-const val R = 0b0001 // right
-
-const val CON_TOP   = 0b001101
-const val CON_LEFT  = 0b100110
-const val CON_BOT   = 0b110001
-const val CON_RIGHT = 0b011010
-
-const val BLOCK_TOP = CON_TOP.inv() and 0b11111111
-const val BLOCK_LEFT = CON_LEFT.inv() and 0b11111111
-const val BLOCK_BOT = CON_BOT.inv() and 0b11111111
-const val BLOCK_RIGHT = CON_RIGHT.inv() and 0b11111111
+const val UP = 0b001101
+const val LEFT = 0b100110
+const val DOWN = 0b110001
+const val RIGHT = 0b011010
 
 private val TRACES = listOf('|', '-', 'J', 'L', 'F', '7', '#', '.')
 
 private val CON_TO_TRACES = Array(64) { i ->
     val arr = CharArray(i.countOneBits())
-    var shift = -1
+    var index = -1
     var idx = 0
-    while (++shift < 6) {
-        if (i.and(1 shl shift) != 0) arr[idx++] = TRACES[shift]
+    while (++index < 6) {
+        if (i.and(1 shl index) != 0) arr[idx++] = TRACES[index]
     }
     arr
 }
-
 
 private val COSTS = IntArray(128).apply {
     this['|'.code] = 2
@@ -41,24 +31,12 @@ private val COSTS = IntArray(128).apply {
     this['J'.code] = 13
 }
 
-private val DIR_TO_TRACE = CharArray(128).apply {
-    this[T.or(B)] = '|'
-    this[L.or(R)] = '-'
-    this[R.or(B)] = 'F'
-    this[L.or(B)] = '7'
-    this[T.or(R)] = 'L'
-    this[T.or(L)] = 'J'
-}
-
-
 private val TSHIFT = IntArray(128).apply {
     TRACES.forEachIndexed { i, c -> this[c.code] = i * 4 }
 }
 
-private val NEIGBORS_TO_TRACES = Int2CharOpenHashMap(2048)
-
-private val NEIGHBOR_TO_TRACE = Int2CharOpenHashMap(2048).apply {
-    this.defaultReturnValue(' ')
+private val NEIGHBORS_TO_TRACES = Int2ObjectOpenHashMap<CharArray>(3000).apply {
+    this.defaultReturnValue(null)
     for (t in TRACES) {
         val tr = (t in "F|7").asBit()
         val dotT = (t == '.').asBit()
@@ -73,18 +51,31 @@ private val NEIGHBOR_TO_TRACE = Int2CharOpenHashMap(2048).apply {
                     val rr = (r in "7-J").asBit()
                     val dotR = (r == '.').asBit()
                     val dotSum = dotB + dotL + dotT + dotR
-                    val letterSum = br + tr + lr + rr // reachable letters
-                    val letterMask = T.and(-tr) or L.and(-lr) or B.and(-br) or R.and(-rr)
-                    val dotMask = T.and(-dotT) or L.and(-dotL) or B.and(-dotB) or R.and(-dotR)
-                    if (letterSum > 2) continue
+                    val letterSum = br + tr + lr + rr // reachable cells
+                    if (letterSum > 2) continue // invalid, too many constraints
                     val key = computeKey(t, l, b, r)
-                    val open = CON_TOP.or(tr - 1) and CON_LEFT.or(lr - 1) and CON_BOT.or(br - 1) and CON_RIGHT.or(rr - 1)
-                    val blocked = BLOCK_TOP
+                    val letterMask = UP.or(tr - 1) and
+                            LEFT.or(lr - 1) and
+                            DOWN.or(br - 1) and
+                            RIGHT.or(rr - 1)
+                    val blockMask = ((UP and tr - 1 and dotT - 1) or
+                            (LEFT and lr - 1 and dotL - 1) or
+                            (DOWN and br - 1 and dotB - 1) or
+                            (RIGHT and rr - 1 and dotR - 1)).inv()
+                    if (letterSum == 2 || (letterSum == 1 && dotSum == 3)) {
+                        this.put(key, CON_TO_TRACES[letterMask])
+                    } else if (letterSum == 1) {
+                        this.put(key, CON_TO_TRACES[letterMask and blockMask])
+                    }
                     if (dotSum > 2 || letterSum + dotSum < 2 || (letterSum == 1 && dotSum > 1)) continue
+                    val dotMask = UP.or(dotT - 1) and
+                            LEFT.or(dotL - 1) and
+                            DOWN.or(dotB - 1) and
+                            RIGHT.or(dotR - 1)
                     val v = when (letterSum) {
-                        2 -> DIR_TO_TRACE[letterMask] // 2 letters
-                        1 -> DIR_TO_TRACE[dotMask or letterMask] // 1 dot 1 letter
-                        else -> DIR_TO_TRACE[dotMask] // 2 dots
+                        2 -> CON_TO_TRACES[letterMask] // 2 letters
+                        1 -> CON_TO_TRACES[dotMask and letterMask] // 1 dot 1 letter
+                        else -> CON_TO_TRACES[dotMask]// 2 dots
                     }
                     this.put(key, v)
                 }
@@ -94,15 +85,30 @@ private val NEIGHBOR_TO_TRACE = Int2CharOpenHashMap(2048).apply {
     println(this.size)
 }
 
+private val TRACE_TO_NEIGHBOR = IntArray(128).apply {
+    this['|'.code] = (-1 pack8 0) pack16 (1 pack8 0)
+    this['-'.code] = (0 pack8 -1) pack16 (0 pack8 1)
+    this['F'.code] = (1 pack8 0) pack16 (0 pack8 1)
+    this['7'.code] = (1 pack8 0) pack16 (0 pack8 -1)
+    this['L'.code] = (-1 pack8 0) pack16 (0 pack8 1)
+    this['J'.code] = (-1 pack8 0) pack16 (0 pack8 -1)
+}
+
+
 fun computeKey(u: Char, l: Char, d: Char, r: Char): Int {
-    val top = T shl TSHIFT[u.code]
-    val left = L shl TSHIFT[l.code]
-    val bot = B shl TSHIFT[d.code]
-    val right = R shl TSHIFT[r.code]
+    val top = 0b1000 shl TSHIFT[u.code]
+    val left = 0b0100 shl TSHIFT[l.code]
+    val bot = 0b0010 shl TSHIFT[d.code]
+    val right = 0b0001 shl TSHIFT[r.code]
     return top or left or bot or right
 }
 
+
 class Pb09 : Template2<Array<CharArray>, Long>(2026, 9, "grid") {
+
+    private val queue = IntArrayFIFOQueue(100)
+
+    private data class Dint(val a: Int, val b: Int)
 
     override fun exec_part_1(data: Array<CharArray>): Long {
         var loop = true
@@ -112,14 +118,48 @@ class Pb09 : Template2<Array<CharArray>, Long>(2026, 9, "grid") {
                 for (j in 1..<data[0].lastIndex) {
                     if (data[i][j] != '.') continue
                     val key = computeKey(data[i - 1][j], data[i][j - 1], data[i + 1][j], data[i][j + 1])
-                    if (!NEIGHBOR_TO_TRACE.containsKey(key)) continue
-                    val trace = NEIGHBOR_TO_TRACE[key]
+                    val candidates = NEIGHBORS_TO_TRACES[key]
+                    if (candidates == null || candidates.size != 1) continue
+                    val trace = NEIGHBORS_TO_TRACES[key][0]
                     loop = true
                     data[i][j] = trace
                 }
             }
         }
+        return cost(data)
+    }
 
+    override fun exec_part_2(data: Array<CharArray>): Long {
+        exec_part_1(data)
+        val seen = BitSet(data.size * 256)
+        val nonObstacles = data.sumOf { it.count { it != '#' } }
+        var count = 0
+        do {
+            seen.clear()
+            data.forEachCell { i, j, c ->
+                if (c == '.') {
+                    val key = computeKey(data.top(i, j), data.left(i, j), data.down(i, j), data.right(i, j))
+                    val candidates = NEIGHBORS_TO_TRACES[key]
+                    if (candidates != null && candidates.size == 1) {
+                        data[i][j] = candidates[0]
+                    }
+                }
+            }
+            data.forEachCell { i, j, c ->
+                if (c != '.' && c != '#' && !seen[i pack8 j]) {
+                    val (seenCount, edges) = findEdges(data, i, j, seen)
+                    count = seenCount
+                    if (seenCount == nonObstacles) return@forEachCell
+                    val (e1, e2) = Unpack16U(edges)
+                    val ne1 = walkAndExpand(data, e1, e2, seen)
+                    walkAndExpand(data, e2, ne1, seen)
+                }
+            }
+        } while (count != nonObstacles)
+        return cost(data)
+    }
+
+    private fun cost(data: Array<CharArray>): Long {
         var cost = 0L
         for (i in 1..<data.lastIndex) {
             for (j in 1..<data[0].lastIndex) {
@@ -129,23 +169,54 @@ class Pb09 : Template2<Array<CharArray>, Long>(2026, 9, "grid") {
         return cost
     }
 
-    override fun exec_part_2(data: Array<CharArray>): Long {
-        exec_part_1(data)
-        for (row in data) println(row)
-        for (i in 1..<data.lastIndex) {
-            for (j in 1..<data[0].lastIndex) {
-                if (data[i][j] != '.') continue
-                val up = if (data[i - 1][j] in "F|7") -1 else 0
-                val left = if (data[i][j - 1] in "F-L") -1 else 0
-                val bot = if (data[i + 1][j] in "J|L") -1 else 0
-                val right = if (data[i][j + 1] in "7-J") -1 else 0
-                val reachable = CON_TOP.and(up) or CON_LEFT.and(left) or CON_BOT.and(bot) or CON_RIGHT.and(right)
-                val blocked = BLOCK_TOP.or(up) and BLOCK_LEFT.or(left) and BLOCK_BOT.or(bot) and BLOCK_RIGHT.or(right)
-                println("$i,$j")
-                println(CON_TO_TRACES[reachable and blocked].joinToString())
+    private fun findEdges(data: Array<CharArray>, i: Int, j: Int, seen: BitSet): Dint {
+        queue.clear()
+        queue.enqueue(i pack8 j)
+        seen.set(i pack8 j)
+        var end1 = -1
+        var end2 = -1
+        var visited = 0
+        while (!queue.isEmpty) {
+            val elem = queue.dequeueInt()
+            visited++
+            val (k, l) = Unpack8LowU(elem)
+            if (data[k][l] == '.') {
+                if (end1 == -1) end1 = elem else end2 = elem
+            } else {
+                val (n1, n2) = neighborsOfTrace(data[k][l], k, l)
+                if (!seen[n1]) queue.enqueue(n1).also { seen.set(n1) }
+                if (!seen[n2]) queue.enqueue(n2).also { seen.set(n2) }
             }
         }
-        return 0
+        return Dint(visited, end1 pack16 end2)
+    }
+
+    private fun walkAndExpand(data: Array<CharArray>, e1: Int, e2: Int, seen: BitSet): Int {
+        val (i2, j2) = Unpack8LowU(e2)
+        val temp = data[i2][j2]
+        data[i2][j2] = '#' // consider the other path end as a wall
+        var curr = e1
+        while (true) {
+            val (i, j) = Unpack8LowU(curr)
+            if (data[i][j] == '.') {
+                val key = computeKey(data.top(i, j), data.left(i, j), data.down(i, j), data.right(i, j))
+                val candidates = NEIGHBORS_TO_TRACES[key]
+                if (candidates == null || candidates.size != 1) break // undecided
+                data[i][j] = candidates[0]
+            }
+            seen.set(curr)
+            val (c1, c2) = neighborsOfTrace(data[i][j], i, j)
+            if (seen[c2] && seen[c1]) break
+            curr = if (seen[c2]) c1 else c2
+        }
+        data[i2][j2] = temp
+        return curr
+    }
+
+
+    private fun neighborsOfTrace(char: Char, i: Int, j: Int): Dint {
+        val (i1, j1, i2, j2) = Unpack8(TRACE_TO_NEIGHBOR[char.code])
+        return Dint((i1 + i) pack8 (j1 + j), (i2 + i) pack8 (j2 + j))
     }
 
     override fun parseInput(lines: Array<String>): Array<CharArray> {
