@@ -24,7 +24,7 @@ inline fun <R, T> Array<Array<T>>.neighbors(i: Int, j: Int, block: (i: Int, j: I
     block(i, j + 1, this[i][j + 1])
 }
 
-inline fun <R> Array<IntArray>.forEachCell(iPad: Int = 0, jPad: Int = 0, block: (i: Int, j: Int, c: Int) -> R) {
+inline fun <R> Array<IntArray>.forCells(iPad: Int = 0, jPad: Int = 0, block: (i: Int, j: Int, c: Int) -> R) {
     for (n in iPad..<this.size - iPad) {
         for (m in jPad..<this[0].size - jPad) {
             block(n, m, this[n][m])
@@ -33,7 +33,7 @@ inline fun <R> Array<IntArray>.forEachCell(iPad: Int = 0, jPad: Int = 0, block: 
 }
 
 
-inline fun <R> Array<CharArray>.forEachCell(iPad: Int = 0, jPad: Int = 0, block: (i: Int, j: Int, c: Char) -> R) {
+inline fun <R> Array<CharArray>.forCells(iPad: Int = 0, jPad: Int = 0, block: (i: Int, j: Int, c: Char) -> R) {
     for (n in iPad..<this.size - iPad) {
         for (m in jPad..<this[0].size - jPad) {
             block(n, m, this[n][m])
@@ -41,13 +41,49 @@ inline fun <R> Array<CharArray>.forEachCell(iPad: Int = 0, jPad: Int = 0, block:
     }
 }
 
-inline fun <R, T> Array<Array<T>>.forEachCell(iPad: Int = 0, jPad: Int = 0, block: (i: Int, j: Int, c: T) -> R) {
+inline fun <R, T> Array<Array<T>>.forCells(iPad: Int = 0, jPad: Int = 0, block: (i: Int, j: Int, c: T) -> R) {
     for (n in iPad..<this.size - iPad) {
         for (m in jPad..<this[0].size - jPad) {
             block(n, m, this[n][m])
         }
     }
 }
+
+
+inline fun  Array<IntArray>.forFilteredCells(
+    predicate: (c: Int) -> Boolean,
+    block: (i: Int, j: Int, c: Int) -> Unit
+) {
+    for (n in this.indices) {
+        for (m in this[0].indices) {
+            if (predicate(this[n][m])) block(n, m, this[n][m])
+        }
+    }
+}
+
+inline fun <R> Array<CharArray>.forFilteredCells(
+    predicate: (c: Char) -> Boolean,
+    block: (i: Int, j: Int, c: Char) -> R
+) {
+    for (n in this.indices) {
+        for (m in this[0].indices) {
+            if (predicate(this[n][m])) block(n, m, this[n][m])
+        }
+    }
+}
+
+
+inline fun <R,T> Array<Array<T>>.forFilteredCells(
+    filter: (i: Int, j: Int, c: T) -> Boolean,
+    block: (i: Int, j: Int, c: T) -> R
+) {
+    for (n in this.indices) {
+        for (m in this[0].indices) {
+            if (filter(n, m, this[n][m])) block(n, m, this[n][m])
+        }
+    }
+}
+
 
 
 fun Array<CharArray>.left(i: Int, j: Int) = this[i][j - 1]
@@ -68,40 +104,37 @@ fun <T> Array<Array<T>>.top(i: Int, j: Int) = this[i - 1][j]
 
 
 fun Array<CharArray>.get8(ij: Int): Char {
-    val (i, j) = Unpack8Low(ij)
+    val (i, j) = Unpack8LowU(ij)
     return this[i][j]
 }
 
 
 fun Array<IntArray>.get8(ij: Int): Int {
-    val (i, j) = Unpack8Low(ij)
+    val (i, j) = Unpack8LowU(ij)
     return this[i][j]
 }
 
 fun Array<IntArray>.get16(ij: Int): Int {
-    val (i, j) = Unpack16(ij)
+    val (i, j) = Unpack16U(ij)
     return this[i][j]
 }
 
 fun Array<CharArray>.get16(ij: Int): Char {
-    val (i, j) = Unpack8Low(ij)
+    val (i, j) = Unpack8LowU(ij)
     return this[i][j]
 }
 
 
-fun Array<CharArray>.set8(ij: Int, v : Char) {
-    val (i, j) = Unpack8Low(ij)
+fun Array<CharArray>.set8(ij: Int, v: Char) {
+    val (i, j) = Unpack8LowU(ij)
     this[i][j] = v
 }
 
 
-
-fun Array<IntArray>.set8(ij: Int, v : Int) {
-    val (i, j) = Unpack8Low(ij)
+fun Array<IntArray>.set8(ij: Int, v: Int) {
+    val (i, j) = Unpack8LowU(ij)
     this[i][j] = v
 }
-
-
 
 
 operator fun Array<CharArray>.get(i: Int, j: Int) = this[i][j]

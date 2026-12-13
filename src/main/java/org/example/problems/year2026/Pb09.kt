@@ -109,53 +109,37 @@ class Pb09 : Template2<Array<CharArray>, Long>(2026, 9, "grid") {
     private val queue = IntArrayFIFOQueue(100)
 
     private data class Dint(val a: Int, val b: Int)
+    private data class Result(val value: Int, val changed: Boolean)
 
     override fun exec_part_1(data: Array<CharArray>): Long {
-        var loop = true
-        while (loop) {
-            loop = false
-            for (i in 1..<data.lastIndex) {
-                for (j in 1..<data[0].lastIndex) {
-                    if (data[i][j] != '.') continue
-                    val key = computeKey(data[i - 1][j], data[i][j - 1], data[i + 1][j], data[i][j + 1])
-                    val candidates = NEIGHBORS_TO_TRACES[key]
-                    if (candidates == null || candidates.size != 1) continue
-                    val trace = NEIGHBORS_TO_TRACES[key][0]
-                    loop = true
-                    data[i][j] = trace
-                }
-            }
-        }
+        do {
+            var anySolvable = false
+            data.forCells(1, 1) { i, j, _ -> anySolvable = anySolvable or resolveIfUnique(data, i, j) }
+        } while (anySolvable)
         return cost(data)
     }
 
     override fun exec_part_2(data: Array<CharArray>): Long {
-        exec_part_1(data)
         val seen = BitSet(data.size * 256)
-        val nonObstacles = data.sumOf { it.count { it != '#' } }
-        var count = 0
         do {
+            do {
+                var anySolvable = false
+                data.forCells(1, 1) { i, j, _ -> anySolvable = anySolvable or resolveIfUnique(data, i, j) }
+            } while (anySolvable)
             seen.clear()
-            data.forEachCell { i, j, c ->
-                if (c == '.') {
-                    val key = computeKey(data.top(i, j), data.left(i, j), data.down(i, j), data.right(i, j))
-                    val candidates = NEIGHBORS_TO_TRACES[key]
-                    if (candidates != null && candidates.size == 1) {
-                        data[i][j] = candidates[0]
-                    }
+            var dots = 0
+            data.forCells(1, 1) { i, j, c ->
+                if (c !in ".#" && !seen[i pack8 j]) {
+                    var (e1, e2) = Unpack16U(findEdges(data, i, j, seen))
+                    e1 = walkAndExpand(data, e1, e2)
+                    e2 = walkAndExpand(data, e2, e1)
+                    e1 = walkAndExpand(data, e1, e2)
+                    e2 = walkAndExpand(data, e2, e1)
+                    if (data.get8(e1) == '.') dots++
+                    if (data.get8(e2) == '.') dots++
                 }
             }
-            data.forEachCell { i, j, c ->
-                if (c != '.' && c != '#' && !seen[i pack8 j]) {
-                    val (seenCount, edges) = findEdges(data, i, j, seen)
-                    count = seenCount
-                    if (seenCount == nonObstacles) return@forEachCell
-                    val (e1, e2) = Unpack16U(edges)
-                    val ne1 = walkAndExpand(data, e1, e2, seen)
-                    walkAndExpand(data, e2, ne1, seen)
-                }
-            }
-        } while (count != nonObstacles)
+        } while (dots != 0)
         return cost(data)
     }
 
@@ -169,45 +153,46 @@ class Pb09 : Template2<Array<CharArray>, Long>(2026, 9, "grid") {
         return cost
     }
 
-    private fun findEdges(data: Array<CharArray>, i: Int, j: Int, seen: BitSet): Dint {
+
+    private fun findEdges(data: Array<CharArray>, i: Int, j: Int, seen: BitSet): Int {
         queue.clear()
         queue.enqueue(i pack8 j)
         seen.set(i pack8 j)
-        var end1 = -1
-        var end2 = -1
-        var visited = 0
+        var end1 = 0
+        var end2 = 0
         while (!queue.isEmpty) {
             val elem = queue.dequeueInt()
-            visited++
             val (k, l) = Unpack8LowU(elem)
             if (data[k][l] == '.') {
-                if (end1 == -1) end1 = elem else end2 = elem
+                if (end1 == 0) end1 = elem else end2 = elem
             } else {
                 val (n1, n2) = neighborsOfTrace(data[k][l], k, l)
                 if (!seen[n1]) queue.enqueue(n1).also { seen.set(n1) }
                 if (!seen[n2]) queue.enqueue(n2).also { seen.set(n2) }
             }
         }
-        return Dint(visited, end1 pack16 end2)
+        return end1 pack16 end2
     }
 
-    private fun walkAndExpand(data: Array<CharArray>, e1: Int, e2: Int, seen: BitSet): Int {
+    private fun resolveIfUnique(data: Array<CharArray>, i: Int, j: Int): Boolean {
+        if (data[i][j] != '.') return false
+        val key = computeKey(data.top(i, j), data.left(i, j), data.down(i, j), data.right(i, j))
+        val candidates = NEIGHBORS_TO_TRACES[key]
+        if (candidates == null || candidates.size != 1) return false// undecided
+        data[i][j] = candidates[0]
+        return true
+    }
+
+    private fun walkAndExpand(data: Array<CharArray>, e1: Int, e2: Int): Int {
         val (i2, j2) = Unpack8LowU(e2)
         val temp = data[i2][j2]
         data[i2][j2] = '#' // consider the other path end as a wall
         var curr = e1
-        while (true) {
+        while (data.get8(e1) == '.') {
             val (i, j) = Unpack8LowU(curr)
-            if (data[i][j] == '.') {
-                val key = computeKey(data.top(i, j), data.left(i, j), data.down(i, j), data.right(i, j))
-                val candidates = NEIGHBORS_TO_TRACES[key]
-                if (candidates == null || candidates.size != 1) break // undecided
-                data[i][j] = candidates[0]
-            }
-            seen.set(curr)
+            if (!resolveIfUnique(data, i, j)) break
             val (c1, c2) = neighborsOfTrace(data[i][j], i, j)
-            if (seen[c2] && seen[c1]) break
-            curr = if (seen[c2]) c1 else c2
+            curr = if (data.get8(c1) == '.') c1 else c2
         }
         data[i2][j2] = temp
         return curr
