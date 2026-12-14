@@ -23,10 +23,10 @@ fun plot(
     color: (Point) -> Color = { Color.WHITE },
 ) {
     val s = scale.coerceIn(0.1f, 5f)
-    val minX = points.minOf { it.x };
-    val maxX = points.maxOf { it.x }
-    val minY = points.minOf { it.y };
-    val maxY = points.maxOf { it.y }
+    val minX = points.minOf { it.x } - 20
+    val maxX = points.maxOf { it.x } + 20
+    val minY = points.minOf { it.y } - 20
+    val maxY = points.maxOf { it.y } + 20
     val w = ((maxX - minX + 1) * s).toInt()
     val h = ((maxY - minY + 1) * s).toInt()
     println("$w  $h")
