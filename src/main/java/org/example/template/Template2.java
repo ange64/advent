@@ -1,5 +1,7 @@
 package org.example.template;
 
+import org.example.utils.Utils;
+
 public abstract class Template2<T, R> implements  Runnable{
 
 

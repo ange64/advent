@@ -1,5 +1,7 @@
-package org.example.template
+package org.example.utils.primitive.arrays
 
+import org.example.utils.primitive.Unpack16U
+import org.example.utils.primitive.Unpack8LowU
 
 inline fun <R> Array<CharArray>.neighbors(i: Int, j: Int, block: (i: Int, j: Int, c: Char) -> R) {
     block(i - 1, j, this[i - 1][j])
@@ -50,7 +52,7 @@ inline fun <R, T> Array<Array<T>>.forCells(iPad: Int = 0, jPad: Int = 0, block: 
 }
 
 
-inline fun  Array<IntArray>.forFilteredCells(
+inline fun Array<IntArray>.forFilteredCells(
     predicate: (c: Int) -> Boolean,
     block: (i: Int, j: Int, c: Int) -> Unit
 ) {
@@ -61,9 +63,9 @@ inline fun  Array<IntArray>.forFilteredCells(
     }
 }
 
-inline fun <R> Array<CharArray>.forFilteredCells(
+inline fun Array<CharArray>.forFilteredCells(
     predicate: (c: Char) -> Boolean,
-    block: (i: Int, j: Int, c: Char) -> R
+    block: (i: Int, j: Int, c: Char) -> Unit
 ) {
     for (n in this.indices) {
         for (m in this[0].indices) {
@@ -73,7 +75,7 @@ inline fun <R> Array<CharArray>.forFilteredCells(
 }
 
 
-inline fun <R,T> Array<Array<T>>.forFilteredCells(
+inline fun <R, T> Array<Array<T>>.forFilteredCells(
     filter: (i: Int, j: Int, c: T) -> Boolean,
     block: (i: Int, j: Int, c: T) -> R
 ) {
@@ -84,6 +86,13 @@ inline fun <R,T> Array<Array<T>>.forFilteredCells(
     }
 }
 
+
+inline fun Array<CharArray>.forNeighbors(i: Int, j: Int, block: (i: Int, j: Int, c: Char) -> Unit) {
+    block(i - 1, j, this[i - 1, j])
+    block(i, j - 1, this[i, j - 1])
+    block(i + 1, j, this[i + 1, j])
+    block(i, j + 1, this[i, j + 1])
+}
 
 
 fun Array<CharArray>.left(i: Int, j: Int) = this[i][j - 1]
@@ -157,3 +166,14 @@ fun Array<IntArray>.flatIndex(i: Int, j: Int) = i * this.size + j
 fun Array<CharArray>.flatIndex(i: Int, j: Int) = i * this.size + j
 
 
+fun Array<IntArray>.print(mapper : (v: Int) -> String) {
+    for (row in this) {
+        println(row.joinToString { mapper(it) })
+    }
+}
+
+fun Array<CharArray>.print(mapper : (v: Char) -> String) {
+    for (row in this) {
+        println(row.joinToString { mapper(it) })
+    }
+}

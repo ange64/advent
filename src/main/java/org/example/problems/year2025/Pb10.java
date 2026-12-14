@@ -5,10 +5,10 @@ import org.chocosolver.solver.exception.ContradictionException;
 import org.chocosolver.solver.search.strategy.Search;
 import org.chocosolver.solver.variables.IntVar;
 import org.example.template.Template;
-import org.example.template.Utils;
-import org.example.template.primitive.PUtils;
-import org.example.template.primitive.arrays.ArrUtils;
-import org.example.template.primitive.arrays.GridUtils;
+import org.example.utils.Utils;
+import org.example.utils.primitive.PUtils;
+import org.example.utils.primitive.arrays.ArrUtils;
+import org.example.utils.primitive.arrays.GridUtils;
 import org.example.template.primitive.collections.integer.IntList;
 
 import java.util.ArrayDeque;

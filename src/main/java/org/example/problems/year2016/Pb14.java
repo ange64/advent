@@ -1,7 +1,7 @@
 package org.example.problems.year2016;
 
 import org.example.template.Template;
-import org.example.template.primitive.arrays.ArrUtils;
+import org.example.utils.primitive.arrays.ArrUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

@@ -1,6 +1,6 @@
 package org.example.problems.games.queensgame
 
-import org.example.template.primitive.arrays.ArrUtils
+import org.example.utils.primitive.arrays.ArrUtils
 import org.example.template.primitive.collections.integer.IntList
 
 interface IQueenSolver {

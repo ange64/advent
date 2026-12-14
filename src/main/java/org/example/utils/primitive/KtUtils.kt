@@ -1,4 +1,4 @@
-package org.example.template
+package org.example.utils.primitive
 
 import org.chocosolver.solver.Model
 import org.chocosolver.solver.variables.IntVar
@@ -168,90 +168,5 @@ class Dependency(val pivot: BigInteger, val constant: BigInteger, val freeCoefs:
         return if (pivot == BigInteger.ONE) "$constant$terms" else "($constant$terms) / $pivot"
     }
 }
-
-fun Boolean.asBit() = if (this) 1 else 0
-
-infix fun Int.pack8(other: Int) = ((this and 0xFF) shl 8) or (other and 0xFF)
-infix fun Int.pack16(other: Int) = ((this and 0xFFFF) shl 16) or (other and 0xFFFF)
-
-private const val H8 = 0x80808080.toInt()   // top bit of each byte
-private const val L8 = 0x7F7F7F7F           // the other 7 bits of each byte
-private const val H16 = 0x80008000.toInt()   // top bit of each 16-bit half
-private const val L16 = 0x7FFF7FFF
-
-// lane-wise add, each byte wraps around on its own
-infix fun Int.add8bit(other: Int): Int =
-    ((this and L8) + (other and L8)) xor ((this xor other) and H8)
-
-// lane-wise subtract
-infix fun Int.sub8bit(other: Int): Int =
-    ((this or H8) - (other and H8.inv())) xor ((this xor other.inv()) and H8)
-
-
-infix fun Int.add16bit(other: Int): Int =
-    ((this and L8) + (other and L8)) xor ((this xor other) and H8)
-
-infix fun Int.sub16bit(other: Int): Int =
-    ((this or H8) - (other and H8.inv())) xor ((this xor other.inv()) and H8)
-
-
-@JvmInline
-value class Unpack8(private val v: Int) {
-    operator fun component4(): Int = v.toByte().toInt()
-    operator fun component3(): Int = (v shr 8).toByte().toInt()
-    operator fun component2(): Int = (v shr 16).toByte().toInt()
-    operator fun component1(): Int = (v shr 24)
-    override fun toString() = "(${component1()},${component2()},${component3()},${component4()})"
-}
-
-@JvmInline
-value class Unpack8U(private val v: Int) {
-    operator fun component4(): Int = v and 0xFF
-    operator fun component3(): Int = (v shr 8) and 0xFF
-    operator fun component2(): Int = (v shr 16) and 0xFF
-    operator fun component1(): Int = (v shr 24) and 0xFF
-    override fun toString() = "(${component1()},${component2()},${component3()},${component4()})"
-}
-
-
-@JvmInline
-value class Unpack8Low(private val v: Int) {
-    operator fun component2(): Int = v.toByte().toInt()
-    operator fun component1(): Int = (v shr 8).toByte().toInt()
-    override fun toString() = "(${component1()},${component2()}})"
-}
-
-
-@JvmInline
-value class Unpack8LowU(private val v: Int) {
-    operator fun component2(): Int = v and 0xFF
-    operator fun component1(): Int = (v shr 8) and 0xFF
-    override fun toString() = "(${component1()},${component2()}})"
-}
-
-
-@JvmInline
-value class Unpack8HighU(private val v: Int) {
-    operator fun component2(): Int = (v shr 16) and 0xFF
-    operator fun component1(): Int = (v shr 24) and 0xFF
-    override fun toString() = "(${component1()},${component2()}})"
-}
-
-
-@JvmInline
-value class Unpack16(private val v: Int) {
-    operator fun component2(): Int = v.toShort().toInt()
-    operator fun component1(): Int = v shr 16
-    override fun toString() = "(${component1()},${component2()})"
-}
-
-@JvmInline
-value class Unpack16U(private val v: Int) {
-    operator fun component2(): Int = v and 0xFFFF
-    operator fun component1(): Int = (v shr 16) and 0xFFFF
-    override fun toString() = "(${component1()},${component2()})"
-}
-
-
 
 

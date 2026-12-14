@@ -1,6 +1,6 @@
 package org.example.template.primitive.collections;
 
-import org.example.template.primitive.arrays.ArrUtils;
+import org.example.utils.primitive.arrays.ArrUtils;
 import org.example.template.primitive.functional.Pconsumer;
 import org.example.template.primitive.functional.Pmapper;
 

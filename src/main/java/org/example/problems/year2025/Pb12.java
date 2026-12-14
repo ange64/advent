@@ -1,8 +1,8 @@
 package org.example.problems.year2025;
 
 import org.example.template.Template;
-import org.example.template.primitive.arrays.ArrUtils;
-import org.example.template.primitive.arrays.GridUtils;
+import org.example.utils.primitive.arrays.ArrUtils;
+import org.example.utils.primitive.arrays.GridUtils;
 
 import java.util.*;
 

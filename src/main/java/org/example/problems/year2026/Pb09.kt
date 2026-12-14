@@ -3,6 +3,8 @@ package org.example.problems.year2026
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue
 import org.example.template.*
+import org.example.utils.primitive.*
+import org.example.utils.primitive.arrays.*
 import java.util.*
 
 const val UP = 0b001101

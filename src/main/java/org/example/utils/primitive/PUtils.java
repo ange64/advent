@@ -1,6 +1,4 @@
-package org.example.template.primitive;
-
-import java.util.NoSuchElementException;
+package org.example.utils.primitive;
 
 public class PUtils {
 

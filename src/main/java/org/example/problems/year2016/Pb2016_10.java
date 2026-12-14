@@ -1,12 +1,12 @@
 package org.example.problems.year2016;
 
 import org.example.template.Template;
-import org.example.template.primitive.arrays.ArrUtils;
+import org.example.utils.primitive.arrays.ArrUtils;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
 
-import static org.example.template.primitive.PUtils.strToI;
+import static org.example.utils.primitive.PUtils.strToI;
 
 public class Pb2016_10 extends Template<Pb2016_10.Command[]> {
 

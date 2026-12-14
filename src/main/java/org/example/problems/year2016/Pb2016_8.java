@@ -1,7 +1,7 @@
 package org.example.problems.year2016;
 
 import org.example.template.Template;
-import org.example.template.Utils;
+import org.example.utils.Utils;
 
 public class Pb2016_8 extends Template<Pb2016_8.Command[]> {
 

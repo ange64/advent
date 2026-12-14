@@ -1,4 +1,4 @@
-package org.example.template.primitive.arrays;
+package org.example.utils.primitive.arrays;
 
 import org.example.template.primitive.functional.*;
 

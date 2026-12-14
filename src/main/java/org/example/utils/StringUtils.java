@@ -1,4 +1,4 @@
-package org.example.template.primitive;
+package org.example.utils;
 
 
 import org.example.template.primitive.functional.PBiConsumer;

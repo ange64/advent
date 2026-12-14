@@ -1,6 +1,8 @@
 package org.example.problems.year2026
 
 import org.example.template.*
+import org.example.utils.primitive.Point
+import org.example.utils.primitive.analyze
 import java.util.*
 
 class Pb07 : Template2<MutableMap<String, List<Op>>, Point>(2026, 7, "lava") {

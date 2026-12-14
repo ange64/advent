@@ -1,7 +1,7 @@
 package org.example.problems.year2016
 
 import org.example.template.Template
-import org.example.template.Utils
+import org.example.utils.Utils
 import kotlin.math.max
 
 class Pb15 : Template<Array<Disk>>(2016, 15, "timing") {

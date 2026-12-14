@@ -1,6 +1,6 @@
 package org.example.template.primitive.collections.integer;
 
-import org.example.template.primitive.arrays.ArrUtils;
+import org.example.utils.primitive.arrays.ArrUtils;
 import org.example.template.primitive.collections.PList;
 import org.example.template.primitive.collections.PrimitiveCollections;
 import org.example.template.primitive.functional.Pcomparator;

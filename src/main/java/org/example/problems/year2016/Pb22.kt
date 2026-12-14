@@ -1,9 +1,8 @@
 package org.example.problems.year2016
 
 import org.example.template.Template
-import org.example.template.Utils
-import org.example.template.primitive.StringUtils
-import org.example.template.primitive.arrays.GridUtils
+import org.example.utils.Utils
+import org.example.utils.StringUtils
 
 class Pb22 : Template<Array<Pb22.Entry>>(2016, 22, "Grid computing") {
     override fun exec_part_1(data: Array<Entry>) {

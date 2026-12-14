@@ -2,8 +2,8 @@ package org.example.problems.games.queensgame
 
 import org.example.problems.games.abstract.FileEntry
 import org.example.problems.games.abstract.IFileModel
-import org.example.template.Utils
-import org.example.template.primitive.StringUtils
+import org.example.utils.Utils
+import org.example.utils.StringUtils
 import java.io.File
 
 class QgFileModel(fileName: String) : IFileModel<IQueenSolver> {

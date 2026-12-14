@@ -3,7 +3,7 @@ package org.example.problems.games.queensgame
 import org.example.problems.games.indexOfEnd
 import org.example.problems.games.abstract.FileEntry
 import org.example.problems.games.abstract.IHtmlParser
-import org.example.template.primitive.StringUtils
+import org.example.utils.StringUtils
 
 abstract class QgParser : IHtmlParser<QgFileModel> {
 
