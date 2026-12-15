@@ -1,5 +1,6 @@
 package org.example.utils.primitive
 
+import it.unimi.dsi.fastutil.ints.IntList
 import org.chocosolver.solver.Model
 import org.chocosolver.solver.variables.IntVar
 import java.awt.Color
@@ -168,5 +169,4 @@ class Dependency(val pivot: BigInteger, val constant: BigInteger, val freeCoefs:
         return if (pivot == BigInteger.ONE) "$constant$terms" else "($constant$terms) / $pivot"
     }
 }
-
 

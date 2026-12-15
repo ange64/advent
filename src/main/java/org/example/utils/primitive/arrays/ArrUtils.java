@@ -1,6 +1,6 @@
 package org.example.utils.primitive.arrays;
 
-import org.example.template.primitive.functional.*;
+import org.example.utils.primitive.functional.*;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;

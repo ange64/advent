@@ -1,7 +1,7 @@
 package org.example.utils;
 
 
-import org.example.template.primitive.functional.PBiConsumer;
+import org.example.utils.primitive.functional.PBiConsumer;
 
 import java.util.NoSuchElementException;
 

@@ -1,9 +1,9 @@
 package org.example.problems.year2026
 
 import it.unimi.dsi.fastutil.ints.IntArrayList
+import it.unimi.dsi.fastutil.longs.LongArrayList
 import org.example.template.Template2
-import org.example.utils.primitive.Point
-import org.example.utils.primitive.plot
+import org.example.utils.primitive.fastutilkt.mapInPlace
 
 class Pb11 : Template2<Array<Pb11.Op>, Long>(2026, 11, "TEUB") {
 
@@ -11,6 +11,7 @@ class Pb11 : Template2<Array<Pb11.Op>, Long>(2026, 11, "TEUB") {
     private val add = { a: Long, b: Long -> a + b }
     private val gt = { a: Long, b: Long -> a > b }
     private val lt = { a: Long, b: Long -> b > a }
+    private val nothing = { a: Long, b: Long -> true }
 
     data class Op(
         val addVal: Long,
@@ -32,14 +33,8 @@ class Pb11 : Template2<Array<Pb11.Op>, Long>(2026, 11, "TEUB") {
         return 0
     }
 
+
     override fun exec_part_2(data: Array<Op>): Long {
-        val transitions = IntArrayList(100)
-
-        for (op in data) {
-            for (i in transitions.indices) {
-
-            }
-        }
         return 0
     }
 
@@ -51,7 +46,7 @@ class Pb11 : Template2<Array<Pb11.Op>, Long>(2026, 11, "TEUB") {
             val acc = if (split[3][0] == '+') add else sub
             val accValue = if (split[2] == "acc") split[4].toLong() else split[2].toLong()
             val cond: (a: Long, b: Long) -> Boolean = when {
-                split.size < 6 -> { _, _ -> true }
+                split.size < 6 -> nothing
                 split[7] == ">" -> if (split[6] == "acc") gt else lt
                 else -> if (split[6] == "acc") lt else gt
             }
@@ -60,7 +55,6 @@ class Pb11 : Template2<Array<Pb11.Op>, Long>(2026, 11, "TEUB") {
         }
 
         return r
-
     }
 
 

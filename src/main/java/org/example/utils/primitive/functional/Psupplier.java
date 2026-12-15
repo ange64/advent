@@ -1,4 +1,4 @@
-package org.example.template.primitive.functional;
+package org.example.utils.primitive.functional;
 
 public interface Psupplier {
 

@@ -1,9 +1,6 @@
 package org.example.problems.year2015;
 
 import org.example.template.Template;
-import org.example.template.primitive.functional.Pmapper;
-
-import java.util.TreeSet;
 
 public class Pb06 extends Template<Pb06.Op[]> {
 

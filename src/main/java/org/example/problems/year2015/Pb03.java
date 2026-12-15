@@ -1,7 +1,6 @@
 package org.example.problems.year2015;
 
 import org.example.template.Template;
-import org.example.template.primitive.functional.Pmapper;
 
 import java.util.HashMap;
 

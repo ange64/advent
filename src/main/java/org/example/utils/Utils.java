@@ -1,6 +1,6 @@
 package org.example.utils;
 
-import org.example.template.primitive.functional.Pmapper;
+import org.example.utils.primitive.functional.Pmapper;
 
 import java.io.File;
 import java.io.IOException;

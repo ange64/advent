@@ -1,6 +1,6 @@
 package org.example.utils.primitive.arrays;
 
-import org.example.template.primitive.functional.Ppredicate;
+import org.example.utils.primitive.functional.Ppredicate;
 
 public class GridUtils {
 
