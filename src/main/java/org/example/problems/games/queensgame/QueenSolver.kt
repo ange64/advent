@@ -1,7 +1,6 @@
 package org.example.problems.games.queensgame
 
 import org.example.utils.primitive.arrays.ArrUtils
-import org.example.template.primitive.collections.integer.IntList
 
 interface IQueenSolver {
 
@@ -20,10 +19,10 @@ class QueenSolver(
     private val colorMap: HashMap<Char, Int>
 ) : IQueenSolver {
 
-    private val queens: IntList = IntList(16)
+    private val queens = mutableListOf<Int>()
     private val cols: BooleanArray = BooleanArray(grid[0].size)
     private val rows: BooleanArray = BooleanArray(grid.size)
-    private val cellsByColor = Array(grid.size) { IntList(16) }
+    private val cellsByColor = Array(grid.size) { mutableListOf<Int>() }
     private val colorIndices = IntArray(colorMap.size) { it }
     private var nbLoops = 0;
     private var solFound = false
@@ -34,10 +33,10 @@ class QueenSolver(
                 cellsByColor[c.code - 'a'.code].add((i shl 8) or (j))
             }
         }
-        ArrUtils.mapInPlace(colorIndices, colorIndices.size) { (cellsByColor[it].size() shl 8) + it }
+        ArrUtils.mapInPlace(colorIndices, colorIndices.size) { (cellsByColor[it].size shl 8) + it }
         colorIndices.sort()
         ArrUtils.mapInPlace(colorIndices, colorIndices.size) { (it and 255) }
-        cellsByColor.sortBy { it.size() }
+        cellsByColor.sortBy { it.size }
     }
 
     override fun solve() {
@@ -52,11 +51,11 @@ class QueenSolver(
     }
 
     private fun backtrack(colIdx: Int) {
-        if (queens.size() == grid.size) solFound = true
+        if (queens.size == grid.size) solFound = true
         if (solFound) return
         nbLoops++
         for (i in colIdx until cellsByColor.size) {
-            for (j in 0 until cellsByColor[i].size()) {
+            for (j in 0 until cellsByColor[i].size) {
                 val cell = cellsByColor[i][j]
                 val row = cell shr 8
                 val col = cell and 255
@@ -67,7 +66,7 @@ class QueenSolver(
                 queens.add(cell)
                 backtrack(i + 1)
                 if (solFound) return
-                queens.pop()
+                queens.removeLast()
                 rows[cell shr 8] = false
                 cols[cell and 255] = false
             }
@@ -80,7 +79,7 @@ class QueenSolver(
         val topRight = cell - dy + 1
         val botRight = cell + dy + 1
         val botLeft = cell + dy - 1
-        for (i in 0 until queens.size()) {
+        for (i in 0 until queens.size) {
             if (queens[i] == topLeft || queens[i] == topRight || queens[i] == botRight || queens[i] == botLeft) return true
         }
         return false

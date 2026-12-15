@@ -5,7 +5,6 @@ import it.unimi.dsi.fastutil.ints.IntArrayList
 import org.example.template.Template2
 import org.example.utils.primitive.Unpack16U
 import org.example.utils.primitive.Unpack8LowU
-import org.example.template.scapping.utils.primitive.arrays.*
 import org.example.utils.primitive.arrays.*
 import org.example.utils.primitive.pack16
 import org.example.utils.primitive.pack8

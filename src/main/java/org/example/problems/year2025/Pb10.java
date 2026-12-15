@@ -9,7 +9,6 @@ import org.example.utils.Utils;
 import org.example.utils.primitive.PUtils;
 import org.example.utils.primitive.arrays.ArrUtils;
 import org.example.utils.primitive.arrays.GridUtils;
-import org.example.template.primitive.collections.integer.IntList;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -170,7 +169,7 @@ public class Pb10 extends Template<Pb10.Command[]> {
     }
 
     private int[][] parseSolutions(int[][] mat, int[] pivots) {
-        IntList free = new IntList(mat[0].length - 1);
+        ArrayList<Integer> free = new ArrayList<>(mat[0].length - 1);
         for (int i = 0; i < pivots.length; i++) {
             if (pivots[i] == 0) free.add(i);
         }

@@ -1,7 +1,9 @@
 package org.example.problems.year2025;
 
 import org.example.template.Template;
-import org.example.template.primitive.collections.integer.IntList;
+
+import java.util.ArrayList;
+
 
 public class Pb2025_4 extends Template<byte[][]> {
 
@@ -26,7 +28,7 @@ public class Pb2025_4 extends Template<byte[][]> {
 
     @Override
     protected void exec_part_2(byte[][] data) throws Exception {
-        IntList list = new IntList();
+        var list = new ArrayList<Integer>();
         int moves = 0;
         int n = 0;
         do {
@@ -36,7 +38,7 @@ public class Pb2025_4 extends Template<byte[][]> {
         System.out.println("final moves : " + moves);
     }
 
-    private int execMove(byte[][] data, IntList out) {
+    private int execMove(byte[][] data, ArrayList<Integer> out) {
         int movable = 0;
         for (int i = 1; i < data.length - 1; i++) {
             for (int j = 1; j < data[0].length - 1; j++) {

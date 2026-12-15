@@ -1,8 +1,8 @@
 package org.example.problems.year2025;
 
 import org.example.template.Template;
-import org.example.template.primitive.collections.integer.IntList;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 
 public class Pb6 extends Template<String[]> {
@@ -30,7 +30,7 @@ public class Pb6 extends Template<String[]> {
     @Override
     protected void exec_part_2(String[] data) throws Exception {
         String operators = data[data.length - 1];
-        var list = new IntList(); //indices of operators are on least significant digit
+        var list = new ArrayList<Integer>(); //indices of operators are on least significant digit
         for (int i = 0; i < operators.length(); i++) {
             if (operators.charAt(i) == ' ') continue;
             list.add(i);

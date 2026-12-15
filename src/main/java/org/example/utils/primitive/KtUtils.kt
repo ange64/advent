@@ -170,3 +170,8 @@ class Dependency(val pivot: BigInteger, val constant: BigInteger, val freeCoefs:
     }
 }
 
+data class MinMax(val min : Long, val max : Long)
+fun minMax(a : Long, b : Long ) : MinMax{
+    return if (a <= b) MinMax(a, b) else MinMax(b, a)
+}
+

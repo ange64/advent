@@ -1,7 +1,6 @@
 package org.example.problems.year2016
 
 import org.example.template.Template
-import org.example.template.primitive.collections.ByteList
 
 class Pb17 : Template<String>(2016, 17, "Two Steps Forward") {
 
@@ -19,17 +18,17 @@ class Pb17 : Template<String>(2016, 17, "Two Steps Forward") {
 
     override fun exec_part_1(data: String) {
         maxDepth = 0
-        val byteList = ByteList().addAll(data.toByteArray())
+        val byteList = data.toByteArray().toMutableList()
         findPath(byteList, 0, 0, 0)
     }
 
-    private fun findPath(list: ByteList, x: Int, y: Int, depth: Int) {
+    private fun findPath(list: MutableList<Byte>, x: Int, y: Int, depth: Int) {
         if (x == 3 && y == 3) {
             maxDepth = depth.coerceAtLeast(maxDepth)
             println(maxDepth)
             return
         }
-        list.md5Hash(hash)
+        //list.md5Hash(hash)
         val hashHash = hashHash(hash)
         if (visited.contains(hashHash))
             return
@@ -41,22 +40,22 @@ class Pb17 : Template<String>(2016, 17, "Two Steps Forward") {
         if (up > A && y > 0) {
             list.add(U)
             findPath(list, x, y - 1, depth + 1)
-            list.pop()
+            //list.pop()
         }
         if (down > A && y < 3) {
             list.add(D)
             findPath(list, x, y + 1, depth + 1)
-            list.pop()
+            //list.pop()
         }
         if (left > A && x > 0) {
             list.add(L)
             findPath(list, x - 1, y, depth + 1)
-            list.pop()
+            //list.pop()
         }
         if (right > A && x < 3) {
             list.add(R)
             findPath(list, x + 1, y, depth + 1)
-            list.pop()
+            //list.pop()
         }
     }
 

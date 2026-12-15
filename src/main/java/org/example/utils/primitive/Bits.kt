@@ -100,4 +100,6 @@ value class UnpackedL16U(private val v: Long) {
     operator fun component3(): Int = (v shr 32).toInt() and 0xFFFF
     operator fun component4(): Int = (v ushr 48).toInt()                 // highest half
 }
+
 fun Long.unpack16U() = UnpackedL16U(this)
+

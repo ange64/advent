@@ -1,9 +1,7 @@
 package org.example.problems.year2026
 
-import it.unimi.dsi.fastutil.ints.IntArrayList
-import it.unimi.dsi.fastutil.longs.LongArrayList
 import org.example.template.Template2
-import org.example.utils.primitive.fastutilkt.mapInPlace
+import org.example.utils.primitive.minMax
 
 class Pb11 : Template2<Array<Pb11.Op>, Long>(2026, 11, "TEUB") {
 
@@ -11,12 +9,12 @@ class Pb11 : Template2<Array<Pb11.Op>, Long>(2026, 11, "TEUB") {
     private val add = { a: Long, b: Long -> a + b }
     private val gt = { a: Long, b: Long -> a > b }
     private val lt = { a: Long, b: Long -> b > a }
-    private val nothing = { a: Long, b: Long -> true }
+    private val nothing = { _: Long, _: Long -> true }
 
     data class Op(
-        val addVal: Long,
-        val add: (a: Long, b: Long) -> Long,
-        val condVal: Long,
+        val operand: Long,
+        val func: (a: Long, b: Long) -> Long,
+        val threshold: Long,
         val cond: ((a: Long, b: Long) -> Boolean)
     )
 
@@ -25,17 +23,66 @@ class Pb11 : Template2<Array<Pb11.Op>, Long>(2026, 11, "TEUB") {
         for (i in 400..500) {
             var acc = i.toLong()
             for (op in data) {
-                if (op.cond(acc, op.condVal)) acc = op.add(acc, op.addVal)
+                if (op.cond(acc, op.threshold)) acc = op.func(acc, op.operand)
             }
             list.add(acc)
         }
-        // plot(list.mapIndexed {idx, v -> Point(idx, -v.toInt()).also { println(it) } }, scale = 3f)
         return 0
     }
 
-
+    // 1 (-inf, 411], 2 in [412, 460], 1 in [461, +inf)  ->
+    //  1 (-inf, 411], 2 in [412, 460], 1 in [461, +inf)
     override fun exec_part_2(data: Array<Op>): Long {
+        val rev = data.reversed().toTypedArray()
+        val gaps = toGaps(rev)
+        var target = 2026L
+        var crossings = 1
+        for ((i, op) in rev.withIndex()) {
+            val g = gaps[i]
+            if (g == null) {
+                target = if (op.func == add) target - op.operand else op.operand - target
+            } else {
+                val cross = when (g.type) {
+                    ":" -> if (target < g.low || target > g.high) 0 else 1
+                    "/" -> if (target in g.low..g.high) 2 else 1
+                    "v" -> if (target >= g.high) 2 else if (target < g.low) 0 else 1
+                    "^" -> if (target <= g.low) 2 else if (target > g.high) 0 else 1
+                    else -> throw IllegalStateException("????")
+                }
+                println(cross)
+            }
+        }
         return 0
+    }
+
+    data class Range(val start: Long, val end: Long)
+
+    data class Gap(val low: Long, val high: Long, val type: String)
+
+    private fun toGaps(data: Array<Op>): Array<Gap?> {
+        val gaps = arrayOfNulls<Gap>(data.size)
+        for ((i, op) in data.withIndex()) {
+            if (op.cond == nothing) continue
+            val (oper, func, thres, cond) = op
+            if (func == add) {
+                val (min, max) = minMax(thres, thres + oper)
+                if (oper > 0 && cond == gt || oper < 0 && cond == lt) {
+                    gaps[i] = Gap(min, max, ":")
+                } else {
+                    gaps[i] = Gap(min, max, "/")
+                }
+            } else {
+                val dir = if (cond == gt) "^" else "v"
+                val (min, max) = minMax(thres, oper - thres)
+                if (oper > thres * 2) {
+                    gaps[i] = Gap(min, max, dir)
+                } else {
+                    gaps[i] = Gap(min, max, dir)
+                }
+            }
+            println("$i ${gaps[i]}")
+        }
+        return gaps
     }
 
     //1538-(x+48\ )\ \cdot\ \left\{x<460\ 1,0\right\}
@@ -53,10 +100,8 @@ class Pb11 : Template2<Array<Pb11.Op>, Long>(2026, 11, "TEUB") {
             val condVal = if (split.size > 5) if (split[6] == "acc") split[8].toLong() else split[6].toLong() else 0
             Op(accValue, acc, condVal, cond)
         }
-
         return r
     }
-
 
     private fun toEquation(lines: Array<String>) {
         var prevFunc = "x"
@@ -70,7 +115,7 @@ class Pb11 : Template2<Array<Pb11.Op>, Long>(2026, 11, "TEUB") {
             } else {
                 expr += split[0]
             }
-            prevFunc = func
+            //prevFunc = func
             println(expr)
         }
     }

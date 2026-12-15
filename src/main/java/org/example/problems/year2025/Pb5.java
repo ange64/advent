@@ -1,8 +1,8 @@
 package org.example.problems.year2025;
 
 import org.example.template.Template;
-import org.example.template.primitive.collections.longs.LongList;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 
@@ -26,7 +26,7 @@ public class Pb5 extends Template<Pb5.Data> {
     }
 
     private static long[] getMergedRanges(Data data) {
-        var mergedRanges = new LongList(data.ranges.length);
+        var mergedRanges = new ArrayList<Long>(data.ranges.length);
         var ranges = data.ranges;
         //range merge
         for (int i = 0; i < data.ranges.length; i++) {
@@ -39,7 +39,7 @@ public class Pb5 extends Template<Pb5.Data> {
             i = Math.min(ranges.length - 1, i);
             mergedRanges.add(Math.max(maxEnd, ranges[i][1]));
         }
-        return mergedRanges.toArray();
+        return mergedRanges.stream().mapToLong(Long::longValue).toArray();
     }
 
     @Override
@@ -58,14 +58,14 @@ public class Pb5 extends Template<Pb5.Data> {
     @Override
     protected Data parseInput(String[] lines) {
         int i = 0;
-        var starts = new LongList();
-        var ends = new LongList();
+        var starts = new  ArrayList<Long>();
+        var ends = new  ArrayList<Long>();
         while (!lines[i].isEmpty()) {
             String[] split = lines[i++].split("-");
             starts.add(Long.parseLong(split[0]));
             ends.add(Long.parseLong(split[1]));
         }
-        var toCheck = new LongList();
+        var toCheck = new  ArrayList<Long>();
         while (++i < lines.length) {
             toCheck.add(Long.parseLong(lines[i]));
         }
@@ -74,7 +74,7 @@ public class Pb5 extends Template<Pb5.Data> {
             ranges[j][0] = starts.get(j);
             ranges[j][1] = ends.get(j);
         }
-        return new Data(ranges, toCheck.toArray());
+        return new Data(ranges, toCheck.stream().mapToLong(Long::longValue).toArray());
     }
 
 
