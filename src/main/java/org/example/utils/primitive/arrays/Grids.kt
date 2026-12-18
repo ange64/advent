@@ -177,3 +177,9 @@ fun Array<CharArray>.print(mapper : (v: Char) -> String) {
         println(row.joinToString { mapper(it) })
     }
 }
+
+fun Array<CharArray>.print() {
+    for (row in this) {
+        println(row)
+    }
+}

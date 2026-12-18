@@ -2,6 +2,7 @@ package org.example.utils.primitive
 
 fun Boolean.asBit() = if (this) 1 else 0
 
+infix fun Int.pack4(other: Int) = ((this and 0xF) shl 4) or (other and 0xF)
 infix fun Int.pack8(other: Int) = ((this and 0xFF) shl 8) or (other and 0xFF)
 infix fun Int.pack16(other: Int) = ((this and 0xFFFF) shl 16) or (other and 0xFFFF)
 
@@ -20,6 +21,14 @@ infix fun Int.sub8bit(other: Int): Int =
 
 
 // ints
+
+
+@JvmInline
+value class Unpack4U(private val v: Int) {
+    operator fun component2(): Int = (v) and 0xF
+    operator fun component1(): Int = (v shr 4) and 0xF
+    override fun toString() = "(${component1()},${component2()})"
+}
 
 @JvmInline
 value class Unpack8(private val v: Int) {
@@ -91,6 +100,7 @@ value class UnpackedL8U(private val v: Long) {
     operator fun component7(): Int = (v shr 48).toInt() and 0xFF
     operator fun component8(): Int = (v ushr 56).toInt()                 // highest byte
 }
+
 fun Long.unpack8U() = UnpackedL8U(this)
 
 @JvmInline
